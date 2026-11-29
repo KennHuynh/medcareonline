@@ -19,11 +19,12 @@
   <div class="grid two">
     {% for d in doctors %}
       <article class="card">
-        <h3>{{ d.name }}</h3>
+        <h3><a href="/doctors/{{ d.id }}">{{ d.name }}</a></h3>
         <p><span class="badge">{{ d.specialty }}</span> <span class="muted">{{ d.location }}</span></p>
         <p>{{ d.bio }}</p>
         <div class="actions">
           <a class="btn small" href="/appointments/new?doctor_id={{ d.id }}">Book appointment</a>
+          <a class="btn small ghost" href="/doctors/{{ d.id }}">Availability</a>
           <a class="btn small ghost" href="/messages/{{ d.id }}">Message</a>
         </div>
       </article>

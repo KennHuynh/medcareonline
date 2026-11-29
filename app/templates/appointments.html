@@ -2,10 +2,10 @@
 {% block title %}Appointments · MedCare{% endblock %}
 
 {% macro card(a, upcoming) %}
-<article class="card appt">
+<article class="card appt" id="appt-{{ a.id }}">
   <div class="row">
     <div>
-      <h3>{{ a.doctor.name }} <span class="muted">· {{ a.doctor.specialty }}</span></h3>
+      <h3><a href="/doctors/{{ a.doctor_id }}">{{ a.doctor.name }}</a> <span class="muted">· {{ a.doctor.specialty }}</span></h3>
       <p class="when">{{ a.starts_at|pretty_dt }}</p>
       <p>{{ a.reason }}</p>
     </div>
@@ -20,10 +20,7 @@
 
   {% if upcoming %}
   <div class="actions">
-    <form method="post" action="/appointments/{{ a.id }}/reschedule" class="inline-form">{{ csrf }}
-      <input type="datetime-local" name="starts_at" step="1800" required aria-label="New date and time">
-      <button class="btn small ghost" type="submit">Reschedule</button>
-    </form>
+    <a class="btn small ghost" href="/appointments/{{ a.id }}/reschedule">Reschedule</a>
     <form method="post" action="/appointments/{{ a.id }}/cancel" data-confirm="Cancel this appointment?">{{ csrf }}
       <button class="btn small danger" type="submit">Cancel</button>
     </form>

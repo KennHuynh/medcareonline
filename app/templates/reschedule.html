@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_slots.html" import slot_picker %}
+{% block title %}Reschedule · MedCare{% endblock %}
+{% block content %}
+<section class="booking">
+  <p><a href="/appointments">&larr; Back to appointments</a></p>
+  <h1>Reschedule</h1>
+  <p class="lead">{{ appt.doctor.name }} · currently <strong>{{ appt.starts_at|pretty_dt }}</strong></p>
+  {% macro week_url(w) %}/appointments/{{ appt.id }}/reschedule?week={{ w }}{% endmacro %}
+  <form method="post" action="/appointments/{{ appt.id }}/reschedule" class="form wide">{{ csrf }}
+    {{ slot_picker(days, week, max_week, "", week_url) }}
+    <button class="btn" type="submit">Move appointment</button>
+  </form>
+</section>
+{% endblock %}

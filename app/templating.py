@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from fastapi import Request
@@ -8,15 +8,24 @@ from markupsafe import Markup
 from app.config import CLINIC_TZ
 from app.database import SessionLocal
 from app.models import User
+from app.scheduling import SLOT_FORMAT
 from app.security import CSRF_FIELD, csrf_token
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
 
-def pretty_dt(dt: datetime) -> str:
+def clock(dt: datetime) -> str:
     hour12 = dt.hour % 12 or 12
     suffix = "AM" if dt.hour < 12 else "PM"
-    return f"{dt:%a, %b} {dt.day} · {hour12}:{dt:%M} {suffix}"
+    return f"{hour12}:{dt:%M} {suffix}"
+
+
+def pretty_dt(dt: datetime) -> str:
+    return f"{dt:%a, %b} {dt.day} · {clock(dt)}"
+
+
+def day_label(d: date) -> str:
+    return f"{d:%a, %b} {d.day}"
 
 
 def msg_time(dt: datetime) -> str:
@@ -25,6 +34,9 @@ def msg_time(dt: datetime) -> str:
 
 
 templates.env.filters["pretty_dt"] = pretty_dt
+templates.env.filters["clock"] = clock
+templates.env.filters["day_label"] = day_label
+templates.env.filters["slot_value"] = lambda dt: dt.strftime(SLOT_FORMAT)
 templates.env.filters["msg_time"] = msg_time
 
 
