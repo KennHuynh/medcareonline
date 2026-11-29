@@ -10,7 +10,7 @@ os.environ["SECRET_KEY"] = "test-secret"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import select  # noqa: E402
+from sqlalchemy import select, text  # noqa: E402
 
 from app.config import clinic_now  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
@@ -38,6 +38,8 @@ class Client(TestClient):
 @pytest.fixture()
 def client():
     Base.metadata.drop_all(engine)
+    with engine.begin() as conn:  # so startup migrates a truly empty database
+        conn.execute(text("DROP TABLE IF EXISTS alembic_version"))
     login_throttle.reset()
     with Client(app) as c:
         yield c

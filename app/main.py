@@ -9,8 +9,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import COOKIE_SECURE, SECRET_KEY
-from app.database import Base, SessionLocal, engine
+from app.database import SessionLocal, engine
 from app.deps import LoginRequired
+from app.migrate import run_migrations
 from app.routers import account, appointments, auth, doctors, messages
 from app.security import verify_csrf
 from app.seed import seed_doctors
@@ -19,7 +20,7 @@ from app.templating import render
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(engine)
+    run_migrations(engine)
     with SessionLocal() as db:
         seed_doctors(db)
     yield

@@ -6,10 +6,11 @@ from pathlib import Path
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
+from sqlalchemy import func, select
 
 from app.config import CLINIC_TZ
 from app.database import SessionLocal
-from app.models import User
+from app.models import Message, User
 from app.scheduling import SLOT_FORMAT
 from app.security import CSRF_FIELD, csrf_token
 
@@ -68,8 +69,21 @@ def _session_user(request: Request) -> User | None:
         return db.get(User, user_id)
 
 
+def _unread_total(user: User | None) -> int:
+    if user is None:
+        return 0
+    with SessionLocal() as db:
+        return db.scalar(
+            select(func.count()).select_from(Message).where(
+                Message.user_id == user.id, Message.sender != "patient",
+                Message.read_at.is_(None),
+            )
+        ) or 0
+
+
 def render(request: Request, template: str, status_code: int = 200, **context):
     context.setdefault("user", _session_user(request))
+    context.setdefault("unread_total", _unread_total(context["user"]))
     context["flash"] = request.session.pop("flash", None)
     token = csrf_token(request)
     context["csrf_token"] = token

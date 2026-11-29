@@ -12,7 +12,7 @@ CS4800 Software Engineering with AI, final project (MVP).
 - **Dashboard:** next appointment, quick stats, recent messages, and visits still missing notes
 - **Find a doctor:** search by name, specialty, or location, and filter by specialty; each doctor has a profile page with their next openings
 - **Appointments:** pick from a week-by-week grid of open slots (Mon–Fri 9:00–5:00, up to 12 weeks ahead) that hides times already taken by the doctor or by you; reschedule the same way; cancel; upcoming vs. past view
-- **Messaging:** message any doctor; each conversation is private to the patient (an automated reply acknowledges the first message, since doctors don't have accounts yet)
+- **Messaging:** message any doctor, with unread badges for office replies; each conversation is private to the patient (an automated reply acknowledges the first message, since doctors don't have accounts yet)
 - **Visit notes:** keep your own notes on each appointment
 - **Account:** change your name or password, or delete your account and all its data
 - **Security:** CSRF tokens on every form, login throttling (5 failures per 15 minutes per email), CSP and other security headers, and a startup check that refuses the default `SECRET_KEY` in production
@@ -34,6 +34,8 @@ app/
   main.py            app setup, middleware, error handlers, /health
   config.py          environment-based settings
   database.py        SQLAlchemy engine and session
+  migrate.py         runs Alembic migrations at startup
+  migrations/        Alembic migration scripts
   models.py          User, Doctor, Appointment, Message
   security.py        password hashing, CSRF, login throttling
   scheduling.py      clinic hours and open-slot availability
@@ -58,6 +60,18 @@ uvicorn app.main:app --reload
 ```
 
 Open http://127.0.0.1:8000. With no configuration it uses a local SQLite file (`dev.db`); tables and demo doctors are created on startup.
+
+## Database migrations
+
+The schema is managed with Alembic, and the app upgrades the database automatically on startup. A database created before migrations existed is detected and adopted without losing data.
+
+After changing `app/models.py`, generate and review a migration:
+
+```bash
+alembic revision --autogenerate -m "describe the change"
+```
+
+Edit the generated file under `app/migrations/versions/` if needed (keep `render_as_batch` in mind for SQLite). Then run the tests: `tests/test_migrations.py` fails if models and migrations ever drift apart.
 
 ## Test and lint
 
@@ -89,5 +103,4 @@ See `.env.example`.
 - No email or SMS notifications
 - Single fixed set of appointment hours for every doctor
 - No password reset (needs email delivery)
-- No database migrations yet: tables are created with `create_all`, which won't add new columns to an existing production database, so schema changes need a migration tool such as Alembic first
 - Login throttling is in memory, so it resets on restart and isn't shared across multiple instances

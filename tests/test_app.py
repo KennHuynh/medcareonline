@@ -179,3 +179,14 @@ def test_nav_marks_current_page_and_static_urls_are_versioned(client):
     assert '<a href="/appointments" aria-current' not in page
     assert 'href="/static/style.css?v=' in page
     assert client.get("/static/favicon.svg").status_code == 200
+
+
+def test_unread_replies_badge(client):
+    register(client)
+    client.post("/messages/1", data={"body": "Question"}, follow_redirects=False)
+    inbox = client.get("/messages").text
+    assert '<span class="count" aria-label="1 unread">1</span>' in inbox
+    assert "1 new" in inbox
+
+    client.get("/messages/1")  # reading the thread clears it
+    assert 'aria-label="1 unread"' not in client.get("/messages").text
