@@ -2,6 +2,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import delete
 
+from app import google_auth
 from app.deps import DB, CurrentUser
 from app.models import Appointment, Message
 from app.security import MAX_PASSWORD_BYTES, MIN_PASSWORD_LEN, hash_password, verify_password
@@ -12,7 +13,11 @@ router = APIRouter(prefix="/account")
 
 def page(request, user, status_code=200, **errors):
     return render(request, "account.html", status_code=status_code, user=user,
-                  errors=errors)
+                  errors=errors, google_enabled=google_auth.enabled(),
+                  confirmed=google_auth.recently_reauthenticated(request))
+
+
+GOOGLE_CONFIRM = "For your security, confirm with Google first (button below), then try again."
 
 
 @router.get("")
@@ -41,8 +46,10 @@ def change_password(
     confirm_password: str = Form(""),
 ):
     error = None
-    if not verify_password(current_password, user.password_hash):
+    if user.password_hash and not verify_password(current_password, user.password_hash):
         error = "Your current password is incorrect."
+    elif not user.password_hash and not google_auth.recently_reauthenticated(request):
+        error = GOOGLE_CONFIRM  # Google-only account setting its first password
     elif not (MIN_PASSWORD_LEN <= len(new_password)
               and len(new_password.encode()) <= MAX_PASSWORD_BYTES):
         error = f"New password must be {MIN_PASSWORD_LEN}–{MAX_PASSWORD_BYTES} characters."
@@ -51,16 +58,21 @@ def change_password(
     if error:
         return page(request, user, 400, password=error)
 
+    had_password = bool(user.password_hash)
     user.password_hash = hash_password(new_password)
     db.commit()
-    flash(request, "Password changed.")
+    flash(request, "Password changed." if had_password else
+          "Password set. You can now sign in with Google or with your email and password.")
     return RedirectResponse("/account", status_code=303)
 
 
 @router.post("/delete")
 def delete_account(request: Request, db: DB, user: CurrentUser, password: str = Form("")):
-    if not verify_password(password, user.password_hash):
-        return page(request, user, 400, delete="Enter your password to delete your account.")
+    if user.password_hash:
+        if not verify_password(password, user.password_hash):
+            return page(request, user, 400, delete="Enter your password to delete your account.")
+    elif not google_auth.recently_reauthenticated(request):
+        return page(request, user, 400, delete=GOOGLE_CONFIRM)
     db.execute(delete(Message).where(Message.user_id == user.id))
     db.execute(delete(Appointment).where(Appointment.user_id == user.id))
     db.delete(user)

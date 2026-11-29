@@ -9,6 +9,10 @@
     <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
     <button class="btn" type="submit">Log in</button>
   </form>
+  {% if google_enabled() %}
+  <div class="or"><span>or</span></div>
+  <a class="btn ghost google-btn" href="/auth/google"><span class="g-mark" aria-hidden="true">G</span> Continue with Google</a>
+  {% endif %}
   <p class="muted">New here? <a href="/register">Create an account</a></p>
 </section>
 {% endblock %}

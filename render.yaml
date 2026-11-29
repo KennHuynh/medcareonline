@@ -13,5 +13,9 @@ services:
         generateValue: true
       - key: COOKIE_SECURE
         value: "1"
+      - key: GOOGLE_CLIENT_ID
+        sync: false # optional: "Sign in with Google" (see README)
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       - key: GEMINI_API_KEY
         sync: false # optional: paste a key from Google AI Studio in the Render dashboard

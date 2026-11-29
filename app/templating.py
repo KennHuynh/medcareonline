@@ -26,6 +26,13 @@ def static_url(name: str) -> str:
 
 
 templates.env.globals["static_url"] = static_url
+templates.env.globals["google_enabled"] = lambda: _google_enabled()
+
+
+def _google_enabled() -> bool:
+    from app import google_auth
+
+    return google_auth.enabled()
 
 
 def clock(dt: datetime) -> str:

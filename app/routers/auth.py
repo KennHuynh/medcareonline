@@ -129,6 +129,11 @@ def login(request: Request, db: DB, email: str = Form(""), password: str = Form(
 
 
 @router.post("/logout")
-def logout(request: Request):
+def logout(request: Request, db: DB):
+    user_id = request.session.get("user_id")
+    user = db.get(User, user_id) if user_id else None
     request.session.clear()
+    if user is not None and user.google_sub:
+        flash(request, "You're signed out of MedCare. On a shared computer, also sign out of "
+              "Google, since this browser is still signed in there.")
     return RedirectResponse("/", status_code=303)

@@ -10,3 +10,4 @@ tzdata==2026.5
 alembic==1.19.2
 httpx==0.28.1
 zipcodes==3.0.1
+authlib==1.6.5
