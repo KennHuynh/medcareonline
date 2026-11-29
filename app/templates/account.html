@@ -4,7 +4,10 @@
 {% block content %}
 <section class="narrow">
   <p class="eyebrow">Settings</p>
-  <h1>Your account</h1>
+  <div class="row">
+    <h1>Your account</h1>
+    <form method="post" action="/logout" class="inline">{{ csrf }}<button class="btn ghost small" type="submit">Log out</button></form>
+  </div>
 
   <h2>Profile</h2>
   {{ err("profile") }}

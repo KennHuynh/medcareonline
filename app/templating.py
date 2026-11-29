@@ -1,4 +1,6 @@
+import hashlib
 from datetime import date, datetime, timezone
+from functools import cache
 from pathlib import Path
 
 from fastapi import Request
@@ -12,6 +14,17 @@ from app.scheduling import SLOT_FORMAT
 from app.security import CSRF_FIELD, csrf_token
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@cache
+def static_url(name: str) -> str:
+    """URL for a static file with a content hash, so browsers refetch it only when it changes."""
+    digest = hashlib.sha256((STATIC_DIR / name).read_bytes()).hexdigest()[:10]
+    return f"/static/{name}?v={digest}"
+
+
+templates.env.globals["static_url"] = static_url
 
 
 def clock(dt: datetime) -> str:

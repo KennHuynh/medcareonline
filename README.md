@@ -9,10 +9,13 @@ CS4800 Software Engineering with AI, final project (MVP).
 ## Features (MVP)
 
 - **Accounts:** sign up, log in, log out (bcrypt password hashing, signed session cookies)
-- **Find a doctor:** search by name, specialty, or location, and filter by specialty
-- **Appointments:** book, reschedule, and cancel; upcoming vs. past view; no double-booking; Mon–Fri 9:00–5:00 slots
+- **Dashboard:** next appointment, quick stats, recent messages, and visits still missing notes
+- **Find a doctor:** search by name, specialty, or location, and filter by specialty; each doctor has a profile page with their next openings
+- **Appointments:** pick from a week-by-week grid of open slots (Mon–Fri 9:00–5:00, up to 12 weeks ahead) that hides times already taken by the doctor or by you; reschedule the same way; cancel; upcoming vs. past view
 - **Messaging:** message any doctor; each conversation is private to the patient (an automated reply acknowledges the first message, since doctors don't have accounts yet)
 - **Visit notes:** keep your own notes on each appointment
+- **Account:** change your name or password, or delete your account and all its data
+- **Security:** CSRF tokens on every form, login throttling (5 failures per 15 minutes per email), CSP and other security headers, and a startup check that refuses the default `SECRET_KEY` in production
 
 ## Tech stack
 
@@ -32,13 +35,14 @@ app/
   config.py          environment-based settings
   database.py        SQLAlchemy engine and session
   models.py          User, Doctor, Appointment, Message
-  security.py        password hashing
+  security.py        password hashing, CSRF, login throttling
+  scheduling.py      clinic hours and open-slot availability
   deps.py            DB session + current-user dependencies
   seed.py            fictional demo doctors
   templating.py      template rendering helpers
-  routers/           auth, doctors, appointments, messages
+  routers/           auth (+ dashboard), account, doctors, appointments, messages
   templates/         Jinja2 pages
-  static/            CSS
+  static/            CSS, a little progressive-enhancement JS, favicon
 tests/               pytest suite (auth, booking rules, privacy, messaging)
 .github/workflows/   CI pipeline
 render.yaml          Render deployment blueprint
@@ -84,4 +88,6 @@ See `.env.example`.
 - Doctors don't log in yet, so there are no real replies or doctor-authored visit notes
 - No email or SMS notifications
 - Single fixed set of appointment hours for every doctor
-- No password reset
+- No password reset (needs email delivery)
+- No database migrations yet: tables are created with `create_all`, which won't add new columns to an existing production database, so schema changes need a migration tool such as Alembic first
+- Login throttling is in memory, so it resets on restart and isn't shared across multiple instances

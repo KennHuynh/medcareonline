@@ -170,3 +170,12 @@ def test_message_threads_are_private(client):
     other = new_client()
     register(other, email=unique_email())
     assert "Confidential question" not in other.get("/messages/1").text
+
+
+def test_nav_marks_current_page_and_static_urls_are_versioned(client):
+    register(client)
+    page = client.get("/messages").text
+    assert '<a href="/messages" aria-current="page">' in page
+    assert '<a href="/appointments" aria-current' not in page
+    assert 'href="/static/style.css?v=' in page
+    assert client.get("/static/favicon.svg").status_code == 200

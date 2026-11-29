@@ -1,3 +1,4 @@
+{%- macro nav_current(prefix) -%}{% if request.url.path.startswith(prefix) %} aria-current="page"{% endif %}{%- endmacro -%}
 <!doctype html>
 <html lang="en">
 <head>
@@ -5,20 +6,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}MedCare{% endblock %}</title>
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <link rel="stylesheet" href="/static/style.css?v=6">
-  <script src="/static/app.js?v=2" defer></script>
+  <link rel="icon" href="{{ static_url('favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ static_url('style.css') }}">
+  <script src="{{ static_url('app.js') }}" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <div class="wrap bar">
       <a class="brand" href="/">MedCare</a>
-      <nav>
-        <a href="/doctors">Find a doctor</a>
+      <nav aria-label="Main">
+        <a href="/doctors"{{ nav_current('/doctors') }}>Find a doctor</a>
         {% if user %}
-          <a href="/appointments">Appointments</a>
-          <a href="/messages">Messages</a>
-          <a href="/account" title="Signed in as {{ user.name }}">Account</a>
-          <form method="post" action="/logout" class="inline">{{ csrf }}
+          <a href="/appointments"{{ nav_current('/appointments') }}>Appointments</a>
+          <a href="/messages"{{ nav_current('/messages') }}>Messages</a>
+          <a href="/account"{{ nav_current('/account') }} title="Signed in as {{ user.name }}">Account</a>
+          <form method="post" action="/logout" class="inline nav-logout">{{ csrf }}
             <button class="linklike" type="submit">Log out</button>
           </form>
         {% else %}
@@ -29,7 +32,7 @@
     </div>
   </header>
 
-  <main class="wrap">
+  <main class="wrap" id="main">
     {% if flash %}<div class="flash {{ flash.kind }}" role="status">{{ flash.text }}</div>{% endif %}
     {% block content %}{% endblock %}
   </main>
