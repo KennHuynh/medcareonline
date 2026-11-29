@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Home · MedCare{% endblock %}
+{% block content %}
+<p class="eyebrow">Your care at a glance</p>
+<h1>Hi, {{ user.name.split()[0] }}</h1>
+
+<section class="dash">
+  <article class="card next">
+    <span class="small-text muted label">Next appointment</span>
+    {% if next_appt %}
+      <h2><a href="/doctors/{{ next_appt.doctor_id }}">{{ next_appt.doctor.name }}</a></h2>
+      <p class="when">{{ next_appt.starts_at|pretty_dt }}</p>
+      <p>{{ next_appt.reason }}</p>
+      <div class="actions">
+        <a class="btn small" href="/appointments#appt-{{ next_appt.id }}">View details</a>
+        <a class="btn small ghost" href="/appointments/{{ next_appt.id }}/reschedule">Reschedule</a>
+        <a class="btn small ghost" href="/messages/{{ next_appt.doctor_id }}">Message office</a>
+      </div>
+    {% else %}
+      <h2>Nothing scheduled</h2>
+      <p>Book a visit with one of our doctors whenever you're ready.</p>
+      <div class="actions"><a class="btn small" href="/appointments/new">Book appointment</a></div>
+    {% endif %}
+  </article>
+
+  <div class="stats">
+    <div><strong>{{ upcoming_count }}</strong><span>Upcoming</span></div>
+    <div><strong>{{ visits_this_year }}</strong><span>Visits this year</span></div>
+    <div><strong>{{ doctor_count }}</strong><span>Your doctors</span></div>
+  </div>
+</section>
+
+<div class="grid two">
+  <section>
+    <h2>Recent messages</h2>
+    {% for m in conversations %}
+      <a class="card convo" href="/messages/{{ m.doctor_id }}">
+        <div class="row"><strong>{{ m.doctor.name }}</strong><span class="muted small-text">{{ m.created_at|msg_time }}</span></div>
+        <p class="muted preview">{{ m.body[:90] }}{% if m.body|length > 90 %}…{% endif %}</p>
+      </a>
+    {% else %}
+      <p class="empty">No messages yet. <a href="/messages">Ask a doctor a question</a>.</p>
+    {% endfor %}
+  </section>
+  <section>
+    <h2>Add notes from recent visits</h2>
+    {% for a in needs_notes %}
+      <a class="card convo" href="/appointments#appt-{{ a.id }}">
+        <div class="row"><strong>{{ a.doctor.name }}</strong><span class="muted small-text">{{ a.starts_at|pretty_dt }}</span></div>
+        <p class="muted preview">{{ a.reason }}</p>
+      </a>
+    {% else %}
+      <p class="empty">You're all caught up.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

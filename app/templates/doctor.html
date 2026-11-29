@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ doctor.name }} · MedCare{% endblock %}
+{% block content %}
+<p><a href="/doctors">&larr; All doctors</a></p>
+<section class="profile">
+  <div class="avatar-lg" aria-hidden="true">{{ doctor.name.split()[-1][0] }}</div>
+  <div>
+    <p class="eyebrow">{{ doctor.specialty }}</p>
+    <h1>{{ doctor.name }}</h1>
+    <p class="muted">{{ doctor.location }}</p>
+    <p>{{ doctor.bio }}</p>
+    <div class="actions">
+      <a class="btn" href="/appointments/new?doctor_id={{ doctor.id }}">Book appointment</a>
+      <a class="btn ghost" href="/messages/{{ doctor.id }}">Send a message</a>
+    </div>
+  </div>
+</section>
+
+<h2>Next available</h2>
+{% if next_slots %}
+  <div class="slot-list">
+    {% for s in next_slots %}
+      <a class="slot" href="/appointments/new?doctor_id={{ doctor.id }}&amp;starts_at={{ s|slot_value }}">{{ s|pretty_dt }}</a>
+    {% endfor %}
+  </div>
+  <p class="muted small-text">Earliest opening on each day. Pick one to start booking; you can change it on the next step.</p>
+{% else %}
+  <p class="empty">No openings in the next few weeks. <a href="/messages/{{ doctor.id }}">Message the office</a> to ask about availability.</p>
+{% endif %}
+{% endblock %}

@@ -16,7 +16,7 @@ def test_health(client):
 def test_register_login_logout(client):
     email, r = register(client)
     assert r.status_code == 200
-    assert "Your appointments" in r.text
+    assert "Hi, Test" in r.text
 
     client.post("/logout")
     assert client.get("/appointments", follow_redirects=False).status_code == 303
@@ -26,7 +26,7 @@ def test_register_login_logout(client):
     assert "Invalid email or password" in bad.text
 
     ok = client.post("/login", data={"email": email, "password": PASSWORD})
-    assert "Your appointments" in ok.text
+    assert "Your appointments" in ok.text  # back to the page that asked for login
 
 
 def test_register_validation(client):
@@ -170,3 +170,23 @@ def test_message_threads_are_private(client):
     other = new_client()
     register(other, email=unique_email())
     assert "Confidential question" not in other.get("/messages/1").text
+
+
+def test_nav_marks_current_page_and_static_urls_are_versioned(client):
+    register(client)
+    page = client.get("/messages").text
+    assert '<a href="/messages" aria-current="page">' in page
+    assert '<a href="/appointments" aria-current' not in page
+    assert 'href="/static/style.css?v=' in page
+    assert client.get("/static/favicon.svg").status_code == 200
+
+
+def test_unread_replies_badge(client):
+    register(client)
+    client.post("/messages/1", data={"body": "Question"}, follow_redirects=False)
+    inbox = client.get("/messages").text
+    assert '<span class="count" aria-label="1 unread">1</span>' in inbox
+    assert "1 new" in inbox
+
+    client.get("/messages/1")  # reading the thread clears it
+    assert 'aria-label="1 unread"' not in client.get("/messages").text

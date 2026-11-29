@@ -8,7 +8,7 @@
 {% for m in conversations %}
   <a class="card convo" href="/messages/{{ m.doctor_id }}">
     <div class="row">
-      <strong>{{ m.doctor.name }}</strong>
+      <strong>{{ m.doctor.name }}{% if unread.get(m.doctor_id) %} <span class="count">{{ unread[m.doctor_id] }} new</span>{% endif %}</strong>
       <span class="muted small-text">{{ m.created_at|msg_time }}</span>
     </div>
     <p class="muted preview">{{ m.body[:120] }}{% if m.body|length > 120 %}…{% endif %}</p>

@@ -54,5 +54,6 @@ class Message(Base):
     sender: Mapped[str] = mapped_column(String(10))  # patient | system
     body: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)  # UTC
+    read_at: Mapped[datetime | None] = mapped_column(DateTime)  # replies only; None = unread
 
     doctor: Mapped[Doctor] = relationship(lazy="joined")

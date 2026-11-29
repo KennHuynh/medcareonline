@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
@@ -9,22 +9,46 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import COOKIE_SECURE, SECRET_KEY
-from app.database import Base, SessionLocal, engine
+from app.database import SessionLocal, engine
 from app.deps import LoginRequired
-from app.routers import appointments, auth, doctors, messages
+from app.migrate import run_migrations
+from app.routers import account, appointments, auth, doctors, messages
+from app.security import verify_csrf
 from app.seed import seed_doctors
 from app.templating import render
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(engine)
+    run_migrations(engine)
     with SessionLocal() as db:
         seed_doctors(db)
     yield
 
 
-app = FastAPI(title="MedCare", lifespan=lifespan)
+app = FastAPI(title="MedCare", lifespan=lifespan, dependencies=[Depends(verify_csrf)])
+
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
+        "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.update(SECURITY_HEADERS)
+    if not request.url.path.startswith("/static"):
+        # Pages can show health details; keep them out of shared caches and the back cache.
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
 app.add_middleware(
     SessionMiddleware,
     secret_key=SECRET_KEY,
@@ -38,6 +62,7 @@ app.include_router(auth.router)
 app.include_router(doctors.router)
 app.include_router(appointments.router)
 app.include_router(messages.router)
+app.include_router(account.router)
 
 
 @app.exception_handler(LoginRequired)

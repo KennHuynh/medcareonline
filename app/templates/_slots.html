@@ -1,0 +1,26 @@
+{# Week-by-week grid of open slots, rendered as radio buttons named starts_at. #}
+{% macro slot_picker(days, week, max_week, selected, week_url) %}
+<fieldset class="slots">
+  <legend>Choose an open time</legend>
+  <div class="week-nav">
+    {% if week > 0 %}<a class="btn small ghost" href="{{ week_url(week - 1) }}">&larr; Earlier</a>{% else %}<span></span>{% endif %}
+    <strong>{% if days %}{{ days[0].day|day_label }} – {{ days[-1].day|day_label }}{% endif %}</strong>
+    {% if week < max_week %}<a class="btn small ghost" href="{{ week_url(week + 1) }}">Later &rarr;</a>{% else %}<span></span>{% endif %}
+  </div>
+  <div class="slot-days">
+    {% for d in days %}
+      <div class="slot-day">
+        <h3>{{ d.day|day_label }}</h3>
+        {% for s in d.slots %}
+          {% set v = s|slot_value %}
+          <input type="radio" name="starts_at" id="slot-{{ v }}" value="{{ v }}" required {% if v == selected %}checked{% endif %}>
+          <label for="slot-{{ v }}" class="slot">{{ s|clock }}</label>
+        {% else %}
+          <p class="muted small-text">No open times</p>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+  <p class="muted small-text">Times shown are clinic time. Slots already booked, with this doctor or by you, are hidden.</p>
+</fieldset>
+{% endmacro %}
