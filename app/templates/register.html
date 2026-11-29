@@ -13,6 +13,10 @@
     <p class="muted small-text">At least 8 characters.</p>
     <button class="btn" type="submit">Sign up</button>
   </form>
+  {% if google_enabled() %}
+  <div class="or"><span>or</span></div>
+  <a class="btn ghost google-btn" href="/auth/google"><span class="g-mark" aria-hidden="true">G</span> Continue with Google</a>
+  {% endif %}
   <p class="muted">Already have an account? <a href="/login">Log in</a></p>
 </section>
 {% endblock %}

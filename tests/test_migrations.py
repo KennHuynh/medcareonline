@@ -1,9 +1,10 @@
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
 
 from app.database import Base
-from app.migrate import run_migrations
+from app.migrate import alembic_config, run_migrations
 
 
 def test_migrations_match_models(tmp_path):
@@ -40,4 +41,5 @@ def test_legacy_database_is_adopted_and_upgraded(tmp_path):
         assert "read_at" in {c["name"] for c in inspect(conn).get_columns("messages")}
         rows = dict(conn.execute(text("SELECT sender, read_at FROM messages")).all())
         assert rows["patient"] is None and rows["system"] is not None  # old replies: read
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002"
+        head = ScriptDirectory.from_config(alembic_config()).get_current_head()
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == head
