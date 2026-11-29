@@ -45,6 +45,7 @@ app/
   scheduling.py      clinic hours and open-slot availability
   deps.py            DB session + current-user dependencies
   seed.py            fictional demo doctors
+  demo_data.py       optional fictional demo patients (python -m app.demo_data)
   templating.py      template rendering helpers
   routers/           auth (+ dashboard), account, doctors, appointments, messages
   templates/         Jinja2 pages
@@ -64,6 +65,25 @@ uvicorn app.main:app --reload
 ```
 
 Open http://127.0.0.1:8000. With no configuration it uses a local SQLite file (`dev.db`); tables and demo doctors are created on startup.
+
+## Demo data
+
+Fill the database with 200 fictional patients, with past and upcoming appointments, visit notes, and messages (some unread), so the app looks lived-in for a demo:
+
+```bash
+python -m app.demo_data
+```
+
+- Every demo account has an address at `medcare-demo.example` (a reserved domain that can't receive mail) and the password `demo-password`. The script prints a summary when it finishes
+- Bookings follow the app's rules: weekdays 9:00–5:00 only, with no double-booking of doctors or patients, including around real patients' appointments
+- Running it again adds nothing; `--users 50` picks a different number
+- Remove every demo patient and their data, leaving real accounts untouched:
+
+```bash
+python -m app.demo_data --remove
+```
+
+It uses `DATABASE_URL` like the app. To fill the production database, run it from your computer with `DATABASE_URL` set to the Neon connection string.
 
 ## Database migrations
 
