@@ -3,10 +3,12 @@ from pathlib import Path
 
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 
 from app.config import CLINIC_TZ
 from app.database import SessionLocal
 from app.models import User
+from app.security import CSRF_FIELD, csrf_token
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
@@ -31,6 +33,9 @@ def flash(request: Request, text: str, kind: str = "ok") -> None:
 
 
 def _session_user(request: Request) -> User | None:
+    cached = getattr(request.state, "user", None)
+    if cached is not None:
+        return cached
     user_id = request.session.get("user_id")
     if not user_id:
         return None
@@ -41,4 +46,7 @@ def _session_user(request: Request) -> User | None:
 def render(request: Request, template: str, status_code: int = 200, **context):
     context.setdefault("user", _session_user(request))
     context["flash"] = request.session.pop("flash", None)
+    token = csrf_token(request)
+    context["csrf_token"] = token
+    context["csrf"] = Markup(f'<input type="hidden" name="{CSRF_FIELD}" value="{token}">')
     return templates.TemplateResponse(request, template, context, status_code=status_code)

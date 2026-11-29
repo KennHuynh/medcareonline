@@ -20,11 +20,11 @@
 
   {% if upcoming %}
   <div class="actions">
-    <form method="post" action="/appointments/{{ a.id }}/reschedule" class="inline-form">
+    <form method="post" action="/appointments/{{ a.id }}/reschedule" class="inline-form">{{ csrf }}
       <input type="datetime-local" name="starts_at" step="1800" required aria-label="New date and time">
       <button class="btn small ghost" type="submit">Reschedule</button>
     </form>
-    <form method="post" action="/appointments/{{ a.id }}/cancel" onsubmit="return confirm('Cancel this appointment?')">
+    <form method="post" action="/appointments/{{ a.id }}/cancel" data-confirm="Cancel this appointment?">{{ csrf }}
       <button class="btn small danger" type="submit">Cancel</button>
     </form>
     <a class="btn small ghost" href="/messages/{{ a.doctor_id }}">Message</a>
@@ -34,7 +34,7 @@
   {% if a.status != 'cancelled' %}
   <details>
     <summary>Visit notes{% if a.notes %} (saved){% endif %}</summary>
-    <form method="post" action="/appointments/{{ a.id }}/notes" class="form">
+    <form method="post" action="/appointments/{{ a.id }}/notes" class="form">{{ csrf }}
       <textarea name="notes" rows="4" maxlength="2000" placeholder="Questions to ask, what the doctor said, next steps…">{{ a.notes }}</textarea>
       <button class="btn small" type="submit">Save notes</button>
     </form>

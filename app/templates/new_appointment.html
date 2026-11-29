@@ -6,7 +6,7 @@
   {% if errors %}
     <div class="flash error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
   {% endif %}
-  <form method="post" action="/appointments" class="form">
+  <form method="post" action="/appointments" class="form">{{ csrf }}
     <label>Doctor
       <select name="doctor_id" required>
         <option value="">Choose a doctor</option>

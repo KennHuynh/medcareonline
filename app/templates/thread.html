@@ -16,7 +16,7 @@
   {% endfor %}
 </div>
 
-<form method="post" action="/messages/{{ doctor.id }}" class="form">
+<form method="post" action="/messages/{{ doctor.id }}" class="form">{{ csrf }}
   <label>Your message
     <textarea name="body" rows="4" maxlength="2000" required></textarea>
   </label>

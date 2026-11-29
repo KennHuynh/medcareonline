@@ -7,7 +7,13 @@ from sqlalchemy.exc import IntegrityError
 
 from app.deps import DB
 from app.models import User
-from app.security import MAX_PASSWORD_BYTES, MIN_PASSWORD_LEN, hash_password, verify_password
+from app.security import (
+    MAX_PASSWORD_BYTES,
+    MIN_PASSWORD_LEN,
+    hash_password,
+    login_throttle,
+    verify_or_dummy,
+)
 from app.templating import flash, render
 
 router = APIRouter()
@@ -78,10 +84,15 @@ def login_form(request: Request):
 @router.post("/login")
 def login(request: Request, db: DB, email: str = Form(""), password: str = Form("")):
     email = email.strip().lower()
+    if login_throttle.blocked(email):
+        return render(request, "login.html", status_code=429, email=email,
+                      error="Too many failed attempts. Wait 15 minutes and try again.")
     user = db.scalar(select(User).where(User.email == email))
-    if user is None or not verify_password(password, user.password_hash):
+    if not verify_or_dummy(password, user.password_hash if user else None):
+        login_throttle.fail(email)
         return render(request, "login.html", status_code=400, email=email,
                       error="Invalid email or password.")
+    login_throttle.reset(email)
 
     next_url = _safe_next(request.session.get("next"))
     request.session.clear()

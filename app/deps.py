@@ -16,6 +16,7 @@ def current_user(request: Request, db: Annotated[Session, Depends(get_db)]) -> U
     user = db.get(User, user_id) if user_id else None
     if user is None:
         raise LoginRequired()
+    request.state.user = user  # reused when rendering, saving a second lookup
     return user
 
 

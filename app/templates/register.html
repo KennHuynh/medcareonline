@@ -6,7 +6,7 @@
   {% if errors %}
     <div class="flash error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
   {% endif %}
-  <form method="post" action="/register" class="form">
+  <form method="post" action="/register" class="form">{{ csrf }}
     <label>Name <input name="name" value="{{ name }}" required maxlength="120" autocomplete="name"></label>
     <label>Email <input type="email" name="email" value="{{ email }}" required autocomplete="email"></label>
     <label>Password <input type="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
