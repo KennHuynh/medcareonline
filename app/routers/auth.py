@@ -5,8 +5,9 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from app.config import clinic_now
 from app.deps import DB
-from app.models import User
+from app.models import Appointment, Message, User
 from app.security import (
     MAX_PASSWORD_BYTES,
     MIN_PASSWORD_LEN,
@@ -24,14 +25,41 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 def _safe_next(path: str | None) -> str:
     if path and path.startswith("/") and not path.startswith("//"):
         return path
-    return "/appointments"
+    return "/"
 
 
 @router.get("/")
-def index(request: Request):
-    if request.session.get("user_id"):
-        return RedirectResponse("/appointments", status_code=303)
-    return render(request, "index.html")
+def index(request: Request, db: DB):
+    user_id = request.session.get("user_id")
+    user = db.get(User, user_id) if user_id else None
+    if user is None:
+        return render(request, "index.html", user=None)
+    return render(request, "dashboard.html", user=user, **dashboard_data(db, user))
+
+
+def dashboard_data(db, user: User) -> dict:
+    now = clinic_now()
+    appts = db.scalars(
+        select(Appointment).where(Appointment.user_id == user.id).order_by(Appointment.starts_at)
+    ).all()
+    upcoming = [a for a in appts if a.status == "scheduled" and a.starts_at >= now]
+    completed = [a for a in appts if a.status == "scheduled" and a.starts_at < now]
+    msgs = db.scalars(
+        select(Message)
+        .where(Message.user_id == user.id)
+        .order_by(Message.created_at.desc(), Message.id.desc())
+    ).all()
+    latest: dict[int, Message] = {}
+    for m in msgs:
+        latest.setdefault(m.doctor_id, m)
+    return {
+        "next_appt": upcoming[0] if upcoming else None,
+        "upcoming_count": len(upcoming),
+        "visits_this_year": sum(a.starts_at.year == now.year for a in completed),
+        "doctor_count": len({a.doctor_id for a in appts if a.status == "scheduled"}),
+        "needs_notes": [a for a in reversed(completed) if not a.notes][:3],
+        "conversations": list(latest.values())[:3],
+    }
 
 
 @router.get("/register")
@@ -73,7 +101,7 @@ def register(
     request.session.clear()
     request.session["user_id"] = user.id
     flash(request, f"Welcome, {user.name}! Find a doctor or book your first appointment.")
-    return RedirectResponse("/appointments", status_code=303)
+    return RedirectResponse("/", status_code=303)
 
 
 @router.get("/login")

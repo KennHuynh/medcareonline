@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}MedCare{% endblock %}</title>
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <link rel="stylesheet" href="/static/style.css?v=5">
+  <link rel="stylesheet" href="/static/style.css?v=6">
   <script src="/static/app.js?v=2" defer></script>
 </head>
 <body>
@@ -17,8 +17,9 @@
         {% if user %}
           <a href="/appointments">Appointments</a>
           <a href="/messages">Messages</a>
+          <a href="/account" title="Signed in as {{ user.name }}">Account</a>
           <form method="post" action="/logout" class="inline">{{ csrf }}
-            <button class="linklike" type="submit">Log out ({{ user.name }})</button>
+            <button class="linklike" type="submit">Log out</button>
           </form>
         {% else %}
           <a href="/login">Log in</a>

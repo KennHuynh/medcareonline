@@ -16,7 +16,7 @@ def test_health(client):
 def test_register_login_logout(client):
     email, r = register(client)
     assert r.status_code == 200
-    assert "Your appointments" in r.text
+    assert "Hi, Test" in r.text
 
     client.post("/logout")
     assert client.get("/appointments", follow_redirects=False).status_code == 303
@@ -26,7 +26,7 @@ def test_register_login_logout(client):
     assert "Invalid email or password" in bad.text
 
     ok = client.post("/login", data={"email": email, "password": PASSWORD})
-    assert "Your appointments" in ok.text
+    assert "Your appointments" in ok.text  # back to the page that asked for login
 
 
 def test_register_validation(client):

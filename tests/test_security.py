@@ -37,7 +37,7 @@ def test_successful_login_clears_failures(client):
     client.post("/logout")
     for _ in range(4):
         client.post("/login", data={"email": email, "password": "wrong-password"})
-    assert "Your appointments" in client.post(
+    assert "Hi, Test" in client.post(
         "/login", data={"email": email, "password": PASSWORD}
     ).text
     client.post("/logout")

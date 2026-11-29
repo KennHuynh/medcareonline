@@ -11,7 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.config import COOKIE_SECURE, SECRET_KEY
 from app.database import Base, SessionLocal, engine
 from app.deps import LoginRequired
-from app.routers import appointments, auth, doctors, messages
+from app.routers import account, appointments, auth, doctors, messages
 from app.security import verify_csrf
 from app.seed import seed_doctors
 from app.templating import render
@@ -61,6 +61,7 @@ app.include_router(auth.router)
 app.include_router(doctors.router)
 app.include_router(appointments.router)
 app.include_router(messages.router)
+app.include_router(account.router)
 
 
 @app.exception_handler(LoginRequired)
