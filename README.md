@@ -10,7 +10,8 @@ CS4800 Software Engineering with AI, final project (MVP).
 
 - **Accounts:** sign up, log in, log out (bcrypt password hashing, signed session cookies)
 - **Dashboard:** next appointment, quick stats, recent messages, and visits still missing notes
-- **Find a doctor:** search by name, specialty, or location, and filter by specialty; each doctor has a profile page with their next openings
+- **Doctors near you (real):** search licensed US clinicians from the official CMS NPI Registry by specialty, a ZIP code or "City, ST", or the browser's location, sorted by distance, with phone, directions, and registry links. An optional Gemini helper turns a plain description ("my knee hurts after running") into a specialty; it only classifies the request and never supplies doctors
+- **MedCare doctors (demo):** search by name, specialty, or location; each doctor has a profile page with their next openings
 - **Appointments:** pick from a week-by-week grid of open slots (Mon–Fri 9:00–5:00, up to 12 weeks ahead) that hides times already taken by the doctor or by you; reschedule the same way; cancel; upcoming vs. past view
 - **Messaging:** message any doctor, with unread badges for office replies; each conversation is private to the patient (an automated reply acknowledges the first message, since doctors don't have accounts yet)
 - **Visit notes:** keep your own notes on each appointment
@@ -37,7 +38,10 @@ app/
   migrate.py         runs Alembic migrations at startup
   migrations/        Alembic migration scripts
   models.py          User, Doctor, Appointment, Message
-  security.py        password hashing, CSRF, login throttling
+  security.py        password hashing, CSRF, rate limiting
+  geo.py             ZIP code coordinates and distances (bundled data)
+  npi.py             NPI Registry search and specialty mapping
+  gemini.py          optional Gemini helper that suggests a specialty
   scheduling.py      clinic hours and open-slot availability
   deps.py            DB session + current-user dependencies
   seed.py            fictional demo doctors
@@ -89,6 +93,7 @@ pytest
    - `DATABASE_URL`: the Neon connection string
    - `SECRET_KEY`: a long random string (the blueprint generates one)
    - `COOKIE_SECURE`: `1`
+   - `GEMINI_API_KEY` (optional): a key from [Google AI Studio](https://aistudio.google.com/apikey) to turn on the "describe what you need" helper
 5. Render builds and deploys automatically on each push to `main`. The public URL looks like `https://medcare.onrender.com`.
 
 Free Render instances typically sleep when idle, so the first request after a quiet period can be slow.
@@ -103,4 +108,6 @@ See `.env.example`.
 - No email or SMS notifications
 - Single fixed set of appointment hours for every doctor
 - No password reset (needs email delivery)
-- Login throttling is in memory, so it resets on restart and isn't shared across multiple instances
+- Registry listings don't say whether a doctor is accepting new patients or which insurance they take, and distances are measured between ZIP code centers
+- Real doctors from the registry can't be booked or messaged in MedCare, since they aren't users
+- Login and assistant rate limits are in memory, so it resets on restart and isn't shared across multiple instances

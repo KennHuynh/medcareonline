@@ -8,3 +8,5 @@ itsdangerous==2.2.0
 bcrypt==5.0.0
 tzdata==2026.5
 alembic==1.19.2
+httpx==0.28.1
+zipcodes==3.0.1

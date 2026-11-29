@@ -117,7 +117,7 @@ def login(request: Request, db: DB, email: str = Form(""), password: str = Form(
                       error="Too many failed attempts. Wait 15 minutes and try again.")
     user = db.scalar(select(User).where(User.email == email))
     if not verify_or_dummy(password, user.password_hash if user else None):
-        login_throttle.fail(email)
+        login_throttle.hit(email)
         return render(request, "login.html", status_code=400, email=email,
                       error="Invalid email or password.")
     login_throttle.reset(email)
