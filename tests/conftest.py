@@ -16,7 +16,7 @@ from app.config import clinic_now  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Appointment, User  # noqa: E402
-from app.security import login_throttle  # noqa: E402
+from app.security import gemini_limiter, login_throttle  # noqa: E402
 
 PASSWORD = "correct-horse-battery"
 CSRF_META = re.compile(r'<meta name="csrf-token" content="([^"]+)">')
@@ -41,6 +41,7 @@ def client():
     with engine.begin() as conn:  # so startup migrates a truly empty database
         conn.execute(text("DROP TABLE IF EXISTS alembic_version"))
     login_throttle.reset()
+    gemini_limiter.reset()
     with Client(app) as c:
         yield c
 

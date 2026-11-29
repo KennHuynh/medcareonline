@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Doctors near you · MedCare{% endblock %}
+{% block content %}
+<p class="eyebrow">Real doctors, from the national registry</p>
+<h1>Find doctors near you</h1>
+<p class="lead">Search licensed clinicians across the US by specialty and distance.</p>
+
+{% if intent and intent.urgent %}
+  <div class="flash error urgent" role="alert">
+    <strong>If this could be an emergency, call 911 now</strong> or go to the nearest emergency room.
+    For a mental health crisis, call or text 988.
+  </div>
+{% endif %}
+{% for e in errors %}<div class="flash error" role="alert">{{ e }}</div>{% endfor %}
+
+<form method="get" action="/doctors/nearby" class="form wide nearby-form" id="nearby-form">
+  {% if ai_available %}
+    <label>Describe what you need <span class="muted">(optional)</span>
+      <textarea name="describe" rows="2" maxlength="500" placeholder="e.g. My knee hurts after running, I'm in Pasadena">{{ describe }}</textarea>
+    </label>
+    <p class="muted small-text hint">Sent to Google Gemini only to suggest a specialty, and not saved. Leave out your name and other identifying details.</p>
+  {% elif ai_configured %}
+    <p class="muted small-text"><a href="/login">Log in</a> to describe your symptoms and get a specialty suggestion.</p>
+  {% endif %}
+  <div class="nearby-fields">
+    <label>Specialty
+      <select name="specialty">
+        <option value="">{% if ai_available %}Let the assistant choose{% else %}Choose a specialty{% endif %}</option>
+        {% for key, s in specialties.items() %}
+          <option value="{{ key }}" {% if key == specialty %}selected{% endif %}>{{ s.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Near
+      <input name="location" value="{{ location }}" placeholder="ZIP or City, ST" autocomplete="postal-code" maxlength="60">
+    </label>
+    <label>Within
+      <select name="radius">
+        {% for r in radii %}<option value="{{ r }}" {% if r == radius %}selected{% endif %}>{{ r }} miles</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <input type="hidden" name="lat"><input type="hidden" name="lon">
+  <div class="actions">
+    <button class="btn" type="submit">Search</button>
+    <button class="btn ghost" type="button" data-geolocate>Use my location</button>
+    <span class="muted small-text" data-geo-status role="status"></span>
+  </div>
+</form>
+
+{% if intent %}
+  <div class="ai-note">
+    <span class="mini-icon" aria-hidden="true">✦</span>
+    <div>
+      {% if intent.specialty %}
+        <strong>Suggested: {{ specialties[intent.specialty].label }}</strong>
+      {% else %}
+        <strong>No specialty suggested</strong>
+      {% endif %}
+      {% if intent.reason %}<p>{{ intent.reason }}</p>{% endif %}
+      <p class="small-text muted">An AI suggestion, not medical advice. Change the specialty above if it doesn't fit.</p>
+    </div>
+  </div>
+{% endif %}
+
+{% if searched %}
+  <h2>
+    {{ results|length }}{% if results|length == max_results %}+{% endif %}
+    {{ specialties[specialty].label }} {{ 'result' if results|length == 1 else 'results' }}
+    within {{ radius }} miles of {{ place.label }}
+  </h2>
+  {% if results|length == max_results %}<p class="muted small-text">Showing the {{ max_results }} closest.</p>{% endif %}
+  {% for p in results %}
+    <article class="card provider">
+      <div class="row">
+        <div>
+          <h3>{{ p.name }}</h3>
+          <p><span class="badge">{{ p.specialty }}</span></p>
+          <p>{{ p.address }}<br>{{ p.city_state_zip }}</p>
+        </div>
+        <span class="distance">{% if p.miles < 1 %}Under 1 mi{% else %}{{ p.miles }} mi{% endif %}</span>
+      </div>
+      <div class="actions">
+        {% if p.phone %}<a class="btn small" href="tel:{{ p.tel }}">Call {{ p.phone }}</a>{% endif %}
+        <a class="btn small ghost" href="{{ p.maps_url }}" target="_blank" rel="noopener noreferrer">Directions</a>
+        <a class="btn small ghost" href="{{ p.registry_url }}" target="_blank" rel="noopener noreferrer">Registry record</a>
+      </div>
+    </article>
+  {% else %}
+    <p class="empty">No matches within {{ radius }} miles. Try a larger distance.</p>
+  {% endfor %}
+{% endif %}
+
+<p class="muted small-text source-note">
+  Doctors come from the CMS <a href="https://npiregistry.cms.hhs.gov/" target="_blank" rel="noopener noreferrer">NPI Registry</a>,
+  the official list of US healthcare providers. Distances are approximate (by ZIP code), and listings
+  don't show whether a doctor takes new patients or your insurance, so call ahead.
+  These doctors aren't on MedCare, so book with them directly. To book through MedCare,
+  <a href="/doctors">see our doctors</a>.
+</p>
+{% endblock %}

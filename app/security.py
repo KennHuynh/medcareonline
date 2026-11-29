@@ -66,11 +66,11 @@ async def verify_csrf(request: Request) -> None:
 # --- Login throttling -------------------------------------------------------------------
 
 
-class LoginThrottle:
-    """Sliding-window limit on failed logins per key (in memory, per process)."""
+class RateLimiter:
+    """Sliding-window limit on events per key (in memory, per process)."""
 
-    def __init__(self, max_failures: int = 5, window_seconds: int = 15 * 60):
-        self.max_failures = max_failures
+    def __init__(self, max_events: int, window_seconds: int):
+        self.max_events = max_events
         self.window = window_seconds
         self._failures: dict[str, deque[float]] = defaultdict(deque)
 
@@ -83,9 +83,9 @@ class LoginThrottle:
         return q
 
     def blocked(self, key: str) -> bool:
-        return len(self._prune(key, time.monotonic())) >= self.max_failures
+        return len(self._prune(key, time.monotonic())) >= self.max_events
 
-    def fail(self, key: str) -> None:
+    def hit(self, key: str) -> None:
         now = time.monotonic()
         self._prune(key, now)
         self._failures[key].append(now)
@@ -97,4 +97,5 @@ class LoginThrottle:
             self._failures.pop(key, None)
 
 
-login_throttle = LoginThrottle()
+login_throttle = RateLimiter(max_events=5, window_seconds=15 * 60)  # failed logins per email
+gemini_limiter = RateLimiter(max_events=20, window_seconds=60 * 60)  # AI searches per user

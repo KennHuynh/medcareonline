@@ -3,6 +3,12 @@
 {% block content %}
 <p class="eyebrow">Your care team</p>
 <h1>Find a doctor</h1>
+<div class="near-cta">
+  <div><strong>Looking for a real doctor near you?</strong><p>Search licensed clinicians anywhere in the US by specialty and distance.</p></div>
+  <a class="btn" href="/doctors/nearby">Find doctors near me</a>
+</div>
+<h2>MedCare doctors</h2>
+<p class="muted">Demo doctors you can book and message right here.</p>
 <form method="get" action="/doctors" class="filters">
   <input type="search" name="q" value="{{ q }}" placeholder="Search by name, specialty, or location" aria-label="Search doctors">
   <select name="specialty" aria-label="Specialty">
