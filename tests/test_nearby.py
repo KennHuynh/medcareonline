@@ -50,13 +50,17 @@ def registry(monkeypatch):
 def fake_gemini(monkeypatch):
     """Point the app at a fake Gemini that answers with `fake_gemini.reply`."""
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    state = {"reply": {}, "requests": [], "fail": False}
+    state = {"reply": {}, "requests": [], "fail": False, "busy": set(), "slow": set()}
 
     def fake_post(url, headers, json, timeout):
         state["requests"].append({"url": url, "headers": headers, "json": json})
         request = httpx.Request("POST", url)
         if state["fail"]:
             raise httpx.ConnectError("down", request=request)
+        if json["model"] in state["slow"]:
+            raise httpx.ReadTimeout("slow", request=request)
+        if json["model"] in state["busy"]:
+            return httpx.Response(503, request=request, json={"error": {"message": "busy"}})
         content = state["reply"] if isinstance(state["reply"], str) else __import__(
             "json").dumps(state["reply"])
         return httpx.Response(200, request=request,
@@ -254,3 +258,34 @@ def test_assistant_is_rate_limited(client, registry, fake_gemini):
     page = client.get("/doctors/nearby?describe=x&location=91101").text
     assert "used the assistant a lot" in page
     assert len(fake_gemini["requests"]) == gemini_limiter.max_events
+
+
+def test_assistant_falls_back_to_backup_model(client, registry, fake_gemini):
+    register(client)
+    fake_gemini["reply"] = {"specialty": "psychiatry", "location": "91101", "urgent": False,
+                            "reason": "ok"}
+    fake_gemini["busy"] = {gemini.MODEL}
+    page = client.get("/doctors/nearby?describe=anxious").text
+    assert "Suggested: Psychiatry" in page
+    assert [r["json"]["model"] for r in fake_gemini["requests"]] == [
+        gemini.MODEL, gemini.FALLBACK_MODEL]
+
+    fake_gemini["requests"].clear()
+    fake_gemini["busy"], fake_gemini["slow"] = set(), {gemini.MODEL}
+    assert "Suggested: Psychiatry" in client.get("/doctors/nearby?describe=anxious").text
+
+    fake_gemini["busy"] = {gemini.MODEL, gemini.FALLBACK_MODEL}
+    fake_gemini["slow"] = set()
+    assert "assistant isn&#39;t available" in client.get("/doctors/nearby?describe=x").text
+
+
+def test_assistant_does_not_retry_bad_requests(client, registry, fake_gemini, monkeypatch):
+    register(client)
+
+    def not_found(url, headers, json, timeout):
+        fake_gemini["requests"].append(json)
+        return httpx.Response(404, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(gemini.httpx, "post", not_found)
+    assert "assistant isn&#39;t available" in client.get("/doctors/nearby?describe=x").text
+    assert len(fake_gemini["requests"]) == 1  # a retired model won't fix itself on retry

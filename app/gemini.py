@@ -15,8 +15,13 @@ from app.npi import SPECIALTIES
 
 # Gemini's OpenAI-compatible endpoint, which takes the API key as a Bearer token.
 API_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-TIMEOUT = 15.0
+# A fast model first, then a backup tried once if the first is overloaded or slow.
+# Google retires model names over time (gemini-2.5-flash is already gone for new keys),
+# so both can be changed without a code change.
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash")
+TIMEOUT = 8.0
+RETRY_STATUSES = {429, 500, 502, 503, 504}
 MAX_INPUT = 500
 
 
@@ -64,26 +69,46 @@ SCHEMA = {
 }
 
 
+def _complete(model: str, description: str) -> httpx.Response:
+    return httpx.post(
+        API_URL,
+        headers={"Authorization": f"Bearer {api_key()}"},
+        json={
+            "model": model,
+            "temperature": 0,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": description},
+            ],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "care_search", "schema": SCHEMA},
+            },
+        },
+        timeout=TIMEOUT,
+    )
+
+
+def _call(description: str) -> httpx.Response:
+    models = [MODEL] + ([FALLBACK_MODEL] if FALLBACK_MODEL and FALLBACK_MODEL != MODEL else [])
+    for i, model in enumerate(models):
+        last = i == len(models) - 1
+        try:
+            r = _complete(model, description)
+        except httpx.TimeoutException:
+            if last:
+                raise
+            continue
+        if r.status_code in RETRY_STATUSES and not last:
+            continue  # overloaded or rate-limited: try the backup model
+        return r
+    raise AssertionError("unreachable")
+
+
 def interpret(description: str) -> Intent:
     description = description.strip()[:MAX_INPUT]
     try:
-        r = httpx.post(
-            API_URL,
-            headers={"Authorization": f"Bearer {api_key()}"},
-            json={
-                "model": MODEL,
-                "temperature": 0,
-                "messages": [
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": description},
-                ],
-                "response_format": {
-                    "type": "json_schema",
-                    "json_schema": {"name": "care_search", "schema": SCHEMA},
-                },
-            },
-            timeout=TIMEOUT,
-        )
+        r = _call(description)
         r.raise_for_status()
         content = r.json()["choices"][0]["message"]["content"]
         data = json.loads(content)

@@ -15,7 +15,7 @@
 
 <form method="get" action="/doctors/nearby" class="form wide nearby-form" id="nearby-form">
   {% if ai_available %}
-    <label>Describe what you need <span class="muted">(optional)</span>
+    <label><span>Describe what you need <span class="muted">(optional)</span></span>
       <textarea name="describe" rows="2" maxlength="500" placeholder="e.g. My knee hurts after running, I'm in Pasadena">{{ describe }}</textarea>
     </label>
     <p class="muted small-text hint">Sent to Google Gemini only to suggest a specialty, and not saved. Leave out your name and other identifying details.</p>
