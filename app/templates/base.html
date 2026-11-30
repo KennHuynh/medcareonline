@@ -20,6 +20,7 @@
         {% if user %}
           <a href="/appointments"{{ nav_current('/appointments') }}>Appointments</a>
           <a href="/messages"{{ nav_current('/messages') }}>Messages{% if unread_total %} <span class="count" aria-label="{{ unread_total }} unread">{{ unread_total }}</span>{% endif %}</a>
+          {% if user.is_admin %}<a href="/admin"{{ nav_current('/admin') }}>Admin</a>{% endif %}
           <a href="/account"{{ nav_current('/account') }} title="Signed in as {{ user.name }}">Account</a>
           <form method="post" action="/logout" class="inline nav-logout">{{ csrf }}
             <button class="linklike" type="submit">Log out</button>

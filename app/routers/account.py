@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import delete
+from sqlalchemy import delete, update
 
 from app import google_auth
 from app.deps import DB, CurrentUser
-from app.models import Appointment, Message
+from app.models import Appointment, Event, Message
 from app.security import MAX_PASSWORD_BYTES, MIN_PASSWORD_LEN, hash_password, verify_password
 from app.templating import flash, render
 
@@ -73,6 +73,7 @@ def delete_account(request: Request, db: DB, user: CurrentUser, password: str = 
             return page(request, user, 400, delete="Enter your password to delete your account.")
     elif not google_auth.recently_reauthenticated(request):
         return page(request, user, 400, delete=GOOGLE_CONFIRM)
+    db.execute(update(Event).where(Event.user_id == user.id).values(user_id=None))
     db.execute(delete(Message).where(Message.user_id == user.id))
     db.execute(delete(Appointment).where(Appointment.user_id == user.id))
     db.delete(user)

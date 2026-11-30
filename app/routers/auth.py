@@ -16,6 +16,7 @@ from app.security import (
     verify_or_dummy,
 )
 from app.templating import flash, render
+from app.tracking import record_login
 
 router = APIRouter()
 
@@ -100,6 +101,7 @@ def register(
 
     request.session.clear()
     request.session["user_id"] = user.id
+    record_login(request, user.id, "password")
     flash(request, f"Welcome, {user.name}! Find a doctor or book your first appointment.")
     return RedirectResponse("/", status_code=303)
 
@@ -125,6 +127,7 @@ def login(request: Request, db: DB, email: str = Form(""), password: str = Form(
     next_url = _safe_next(request.session.get("next"))
     request.session.clear()
     request.session["user_id"] = user.id
+    record_login(request, user.id, "password")
     return RedirectResponse(next_url, status_code=303)
 
 
