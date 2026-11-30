@@ -15,12 +15,13 @@ from app.npi import SPECIALTIES
 
 # Gemini's OpenAI-compatible endpoint, which takes the API key as a Bearer token.
 API_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-# A fast model first, then a backup tried once if the first is overloaded or slow.
-# Google retires model names over time (gemini-2.5-flash is already gone for new keys),
-# so both can be changed without a code change.
+# A fast pinned model first, then a backup tried once if it's overloaded or slow. The
+# backup is Google's "latest lite" alias: it always points at a served model, so it can't
+# be retired out from under us (gemini-2.5-flash already was), and lite models have been
+# the most available. Both can be changed without a code change.
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash")
-TIMEOUT = 8.0
+FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-flash-lite-latest")
+TIMEOUT = 6.0
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 MAX_INPUT = 500
 
@@ -50,8 +51,12 @@ Read the patient's description and pick the single best specialty from this list
 (use the key exactly):
 {chr(10).join(f"- {k}: {s.label}" for k, s in SPECIALTIES.items())}
 Use "primary-care" when a general doctor is the sensible first step, and "unknown" only if
-the request isn't about finding a doctor at all.
-- location: a US ZIP code or "City, ST" only if the patient stated one, otherwise "".
+the request isn't about finding a doctor at all. Sleep disorders (sleep apnea, snoring with
+pauses in breathing, insomnia, narcolepsy) go to "sleep-medicine", but when poor sleep comes
+with anxiety, low mood, or other mental-health symptoms, choose "psychiatry".
+- location: only if the patient stated one, otherwise "". Give a US ZIP code, or the city
+  with its two-letter state ("Pasadena, CA"). If they named a city but no state, use the
+  state that city is best known for.
 - urgent: true if the description suggests a possible emergency (for example chest pain,
   signs of stroke, trouble breathing, severe bleeding, thoughts of self-harm).
 - reason: one short, plain sentence on why this specialty fits. Do not diagnose.

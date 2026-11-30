@@ -55,12 +55,21 @@ def booking_page(request, db, user, *, doctor_id: int, week: int, starts_at: str
     )
 
 
+def _int(raw: str, default: int = 0) -> int:
+    """Query values from forms: the "Choose a doctor" option submits an empty string."""
+    try:
+        return int(raw)
+    except ValueError:
+        return default
+
+
 @router.get("/new")
 def new_form(
-    request: Request, db: DB, user: CurrentUser, doctor_id: int = 0, week: int = 0,
+    request: Request, db: DB, user: CurrentUser, doctor_id: str = "", week: str = "",
     starts_at: str = "",
 ):
-    week = clamp_week(week)
+    doctor_id = _int(doctor_id)
+    week = clamp_week(_int(week))
     if starts_at and not week:  # jump to the week of a preselected slot (from a doctor page)
         dt, error = parse_slot(starts_at)
         if dt and not error:
