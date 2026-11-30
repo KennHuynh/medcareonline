@@ -12,6 +12,7 @@ from app.models import User
 from app.routers.auth import _safe_next
 from app.security import verify_password
 from app.templating import flash
+from app.tracking import record_login
 
 router = APIRouter()
 
@@ -166,6 +167,7 @@ def _login(request, db, sub, email, info):
     request.session.clear()
     request.session["user_id"] = user.id
     google_auth.mark_reauthenticated(request)
+    record_login(request, user.id, "google")
     if welcome:
         flash(request, welcome)
     return RedirectResponse(next_url, status_code=303)

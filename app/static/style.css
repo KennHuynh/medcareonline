@@ -139,3 +139,50 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .g-mark { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 1px solid var(--line); color: #4285f4; font-weight: 800; font-size: .8rem; }
 .stack { display: grid; gap: 10px; }
 .connected { display: flex; align-items: center; gap: 8px; margin: 0; }
+/* Admin analytics. Mark color #00866f: the brand teal family, validated for chroma and
+   3:1 contrast on the white chart surface (the brand #0c7c70 reads gray as a data mark). */
+.admin-head { align-items: center; }
+.range { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
+.range a { padding: 6px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: .88rem; font-weight: 650; }
+.range a:hover { background: var(--brand-soft); color: var(--brand-dark); }
+.range a[aria-current] { background: var(--brand); color: #fff; }
+.hero-stat { display: grid; gap: 2px; margin: 18px 0 6px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.hero-value { font-size: 3.4rem; line-height: 1.05; letter-spacing: -.03em; color: var(--ink); }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.stat { display: grid; gap: 3px; align-content: start; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.stat-label { color: var(--muted); font-size: .85rem; font-weight: 650; }
+.stat-value { font-size: 1.7rem; line-height: 1.15; color: var(--ink); }
+.stat-delta { font-size: .82rem; font-weight: 700; color: var(--muted); }
+.stat-delta.up { color: #006c10; }
+.stat-delta.down { color: #b42318; }
+.stat-note { color: var(--muted); font-size: .8rem; }
+.charts { display: grid; gap: 14px; margin: 18px 0; }
+.chart-card { margin: 0; padding: 16px 18px 10px; border: 1px solid var(--line); border-radius: 14px; background: #fff; min-width: 0; }
+.chart-card figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.chart { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .grid { stroke: #e7e7e7; stroke-width: 1; }
+.chart .grid.base { stroke: #c2c2c2; }
+.chart .tick { fill: #666; font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .hit { fill: transparent; }
+.chart .bar { fill: #00866f; }
+.chart .col { outline: none; cursor: default; }
+.chart .col:hover .hit, .chart .col:focus-visible .hit { fill: rgba(0,134,111,.08); }
+.chart .col:hover .bar, .chart .col:focus-visible .bar { fill: #006b58; }
+.table-view { margin-top: 6px; padding-top: 8px; }
+.table-view summary { font-size: .85rem; }
+.table-view table { width: 100%; max-width: 360px; margin-top: 8px; border-collapse: collapse; font-size: .88rem; }
+.table-view th, .table-view td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.table-view .num { text-align: right; font-variant-numeric: tabular-nums; }
+.ranked { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.ranked li { display: grid; grid-template-columns: minmax(110px, 38%) 1fr auto; align-items: center; gap: 10px; border-radius: 6px; outline: none; }
+.ranked li:focus-visible { box-shadow: 0 0 0 3px rgba(0,134,111,.25); }
+.ranked-name { font-size: .9rem; color: var(--ink); overflow-wrap: anywhere; }
+.ranked-track { display: block; width: 100%; height: 14px; overflow: hidden; }
+.ranked-bar { fill: #00866f; }
+.ranked li:hover .ranked-bar, .ranked li:focus-visible .ranked-bar { fill: #006b58; }
+.ranked-value { font-size: .88rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.chart-tip { position: fixed; z-index: 20; padding: 6px 10px; border-radius: 8px; background: #173b44; color: #fff; font-size: .82rem; font-weight: 650; pointer-events: none; box-shadow: var(--shadow); }
+.privacy-note { margin-top: 26px; }
+@media (max-width: 640px) { .ranked li { grid-template-columns: 1fr auto; } .ranked-track { grid-column: 1 / -1; grid-row: 2; } .hero-value { font-size: 2.8rem; } }
+.chart-narrow { display: none; }
+@media (max-width: 640px) { .chart-wide { display: none; } .chart-narrow { display: block; } }

@@ -12,15 +12,17 @@ from app.config import COOKIE_SECURE, SECRET_KEY
 from app.database import SessionLocal, engine
 from app.deps import LoginRequired
 from app.migrate import run_migrations
-from app.routers import account, appointments, auth, doctors, google, messages
+from app.routers import account, admin, appointments, auth, doctors, google, messages
 from app.security import verify_csrf
 from app.seed import seed_doctors
 from app.templating import render
+from app.tracking import purge_old_events, record_page_view
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     run_migrations(engine)
+    purge_old_events()
     with SessionLocal() as db:
         seed_doctors(db)
     yield
@@ -43,6 +45,7 @@ SECURITY_HEADERS = {
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     response = await call_next(request)
+    await record_page_view(request, response)
     response.headers.update(SECURITY_HEADERS)
     if not request.url.path.startswith("/static"):
         # Pages can show health details; keep them out of shared caches and the back cache.
@@ -64,6 +67,7 @@ app.include_router(appointments.router)
 app.include_router(messages.router)
 app.include_router(account.router)
 app.include_router(google.router)
+app.include_router(admin.router)
 
 
 @app.exception_handler(LoginRequired)

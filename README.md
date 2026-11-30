@@ -43,11 +43,14 @@ app/
   npi.py             NPI Registry search and specialty mapping
   gemini.py          optional Gemini helper that suggests a specialty
   google_auth.py     optional "Sign in with Google" (OpenID Connect)
+  tracking.py        privacy-conscious page view and sign-in tracking
+  analytics.py       numbers and chart layout for the admin page
+  admin.py           grant/revoke admin access (python -m app.admin)
   scheduling.py      clinic hours and open-slot availability
   deps.py            DB session + current-user dependencies
   seed.py            fictional demo doctors
   templating.py      template rendering helpers
-  routers/           auth (+ dashboard), account, doctors, appointments, messages
+  routers/           auth (+ dashboard), account, doctors, appointments, messages, google, admin
   templates/         Jinja2 pages
   static/            CSS, a little progressive-enhancement JS, favicon
 tests/               pytest suite (auth, booking rules, privacy, messaging)
@@ -82,6 +85,27 @@ How it stays safe:
 - Authlib verifies the state parameter, PKCE, and the ID token's signature, issuer, audience, expiry, and nonce; only verified Google emails are accepted
 - Google-only accounts confirm with Google again before setting a password or deleting the account, and can't disconnect Google until they have a password
 - Logging out of MedCare doesn't sign you out of Google, so Google users get a reminder on shared computers
+
+## Admin analytics
+
+`/admin` shows usage analytics to admins: average daily visitors, active users, new sign-ups, sign-ins (password vs Google), page views and top pages, returning users, and care activity (appointments booked, cancellation rate, patient messages), for the last 7, 30, or 90 days with changes from the previous period. Everyone else gets a 404, so the page's existence isn't revealed.
+
+Grant admin access from the command line, against the database. Sign up in the app first, then run (with `DATABASE_URL` set to the production database to grant it there):
+
+```bash
+python -m app.admin grant you@example.com
+```
+
+`python -m app.admin revoke you@example.com` removes access and `python -m app.admin list` shows admins. There's deliberately no email-list setting: MedCare doesn't verify email addresses, so anyone could register an address on such a list and become an admin.
+
+What's recorded, and what isn't (`app/tracking.py`):
+
+- One row per page view (successful HTML pages only; no static files, health checks, admin pages, or bots) and per sign-in
+- The page's route template, such as `/doctors/{doctor_id}`, never the real address: query strings can carry search terms and symptom descriptions
+- No IP addresses, browser strings, or cookies. Anonymous visitors are counted with a keyed hash of the day, IP, and browser that changes daily, so a visitor can't be followed across days. That's also why the dashboard reports *visitor-days* and a daily average rather than "unique visitors this month"
+- Signed-in activity is linked to the account so active users are counted exactly; deleting an account removes that link
+- Events older than about 13 months are deleted at startup
+- The dashboard shows aggregates only: no patient names, notes, or messages
 
 ## Database migrations
 

@@ -32,3 +32,29 @@ document.addEventListener("click", (event) => {
     { timeout: 10000, maximumAge: 600000 }
   );
 });
+
+// Chart tooltips: any element with data-tip shows it on hover and keyboard focus.
+(() => {
+  const tip = () => document.querySelector(".chart-tip");
+  const show = (el, x, y) => {
+    const t = tip();
+    if (!t) return;
+    t.textContent = el.dataset.tip; // untrusted text: never innerHTML
+    t.hidden = false;
+    const r = t.getBoundingClientRect();
+    t.style.left = Math.min(Math.max(8, x - r.width / 2), innerWidth - r.width - 8) + "px";
+    t.style.top = Math.max(8, y - r.height - 12) + "px";
+  };
+  const hide = () => { const t = tip(); if (t) t.hidden = true; };
+  document.addEventListener("pointermove", (e) => {
+    const el = e.target.closest && e.target.closest("[data-tip]");
+    el ? show(el, e.clientX, e.clientY) : hide();
+  });
+  document.addEventListener("focusin", (e) => {
+    const el = e.target.closest && e.target.closest("[data-tip]");
+    if (!el) return hide();
+    const r = el.getBoundingClientRect();
+    show(el, r.left + r.width / 2, r.top);
+  });
+  document.addEventListener("focusout", hide);
+})();
