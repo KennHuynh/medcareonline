@@ -289,3 +289,16 @@ def test_assistant_does_not_retry_bad_requests(client, registry, fake_gemini, mo
     monkeypatch.setattr(gemini.httpx, "post", not_found)
     assert "assistant isn&#39;t available" in client.get("/doctors/nearby?describe=x").text
     assert len(fake_gemini["requests"]) == 1  # a retired model won't fix itself on retry
+
+
+def test_sleep_medicine_matches_secondary_certifications(registry, monkeypatch):
+    pulm = "Internal Medicine, Pulmonary Disease"
+    pulmonologist_sleep = record("8", "SAM", "REED", pulm, "91101")
+    pulmonologist_sleep["taxonomies"].append(
+        {"desc": "Internal Medicine, Sleep Medicine", "primary": False})
+    plain_pulmonologist = record("9", "PAT", "LOW", pulm, "91101")
+    monkeypatch.setattr(npi, "_fetch", lambda params: [pulmonologist_sleep, plain_pulmonologist])
+    results = npi.search("sleep-medicine", geo.resolve("91101"), 10)
+    assert [(p.npi, p.specialty) for p in results] == [("8", "Sleep Medicine")]
+    # other specialties still match on the primary taxonomy only
+    assert {p.npi for p in npi.search("pulmonology", geo.resolve("91101"), 10)} == {"8", "9"}

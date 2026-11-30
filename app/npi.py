@@ -27,6 +27,9 @@ class Specialty:
     codes: tuple[str, ...] = ()
     # Subcategories that match `accept` but don't see patients by appointment.
     exclude: tuple[str, ...] = ()
+    # Also match a secondary taxonomy, for board certifications usually held alongside
+    # another specialty (most sleep doctors are pulmonologists or neurologists first).
+    any_taxonomy: bool = False
 
 
 SPECIALTIES: dict[str, Specialty] = {
@@ -84,6 +87,12 @@ SPECIALTIES: dict[str, Specialty] = {
     "nephrology": Specialty(
         "Nephrology (kidneys)", ("Nephrology",), ("Internal Medicine, Nephrology",)),
     "urology": Specialty("Urology", ("Urology",), ("Urology",)),
+    "sleep-medicine": Specialty(
+        "Sleep medicine", ("Sleep Medicine",),
+        ("Internal Medicine, Sleep Medicine", "Psychiatry & Neurology, Sleep Medicine",
+         "Family Medicine, Sleep Medicine", "Pediatrics, Sleep Medicine",
+         "Otolaryngology, Sleep Medicine"),
+        any_taxonomy=True),
     "allergy": Specialty(
         "Allergy & immunology", ("Allergy & Immunology",),
         ("Allergy & Immunology", "Internal Medicine, Allergy & Immunology",
@@ -175,8 +184,12 @@ def _to_provider(rec: dict, spec: Specialty, origin: geo.Place) -> Provider | No
     basic = rec.get("basic") or {}
     if basic.get("status", "A") != "A":
         return None
-    primary = next((t for t in rec.get("taxonomies", []) if t.get("primary")), None)
-    if not primary or not accepts(spec, primary.get("desc") or "", primary.get("code") or ""):
+    taxonomies = rec.get("taxonomies", [])
+    primary = next((t for t in taxonomies if t.get("primary")), None)
+    candidates = taxonomies if spec.any_taxonomy else [primary] if primary else []
+    matched = next((t for t in candidates
+                    if accepts(spec, t.get("desc") or "", t.get("code") or "")), None)
+    if matched is None:
         return None
     locations = [a for a in rec.get("addresses", []) if a.get("address_purpose") == "LOCATION"]
     locations += rec.get("practiceLocations") or []
@@ -201,7 +214,7 @@ def _to_provider(rec: dict, spec: Specialty, origin: geo.Place) -> Provider | No
     return Provider(
         npi=rec.get("number", ""),
         name=name,
-        specialty=_short_specialty(primary.get("desc") or spec.label),
+        specialty=_short_specialty(matched.get("desc") or spec.label),
         address=street,
         city_state_zip=f"{_title(best.get('city', ''))}, {best.get('state', '')} {zip5}",
         phone=best.get("telephone_number", ""),

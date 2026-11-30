@@ -60,12 +60,12 @@ def nearby(
     location: str = "",
     lat: str = "",
     lon: str = "",
-    radius: int = 10,
+    radius: str = "10",
     describe: str = "",
 ):
     user_id = request.session.get("user_id")
     lat_f, lon_f = _coord(lat), _coord(lon)
-    radius = radius if radius in RADII else 10
+    radius = int(radius) if radius.isdigit() and int(radius) in RADII else 10
     location, describe = location.strip()[:60], describe.strip()[:gemini.MAX_INPUT]
     specialty = specialty if specialty in npi.SPECIALTIES else ""
     ai_available = gemini.enabled() and user_id is not None

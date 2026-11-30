@@ -190,3 +190,23 @@ def test_unread_replies_badge(client):
 
     client.get("/messages/1")  # reading the thread clears it
     assert 'aria-label="1 unread"' not in client.get("/messages").text
+
+
+def test_choosing_no_doctor_shows_the_booking_page(client):
+    register(client)
+    # "See open times" with "Choose a doctor" still selected submits doctor_id=""
+    r = client.get("/appointments/new?doctor_id=")
+    assert r.status_code == 200 and "Pick a doctor to see their open times" in r.text
+    r = client.get("/appointments/new?doctor_id=1&week=")
+    assert r.status_code == 200 and "Dr. Maya Okafor" in r.text
+    assert client.get("/appointments/new?doctor_id=abc").status_code == 200
+
+
+def test_malformed_links_get_friendly_pages_not_json(client):
+    register(client)
+    for url in ("/doctors/abc", "/messages/abc", "/appointments/abc/reschedule"):
+        r = client.get(url)
+        assert r.status_code == 404 and r.headers["content-type"].startswith("text/html")
+        assert "couldn&#39;t find that page" in r.text
+    r = client.get("/doctors/nearby?radius=&specialty=&location=")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
