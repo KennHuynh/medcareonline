@@ -8,7 +8,7 @@ CS4800 Software Engineering with AI, final project (MVP).
 
 ## Features (MVP)
 
-- **Accounts:** sign up, log in, log out (bcrypt password hashing, signed session cookies)
+- **Accounts:** sign up, log in, log out (bcrypt password hashing, signed session cookies), or sign in with Google
 - **Dashboard:** next appointment, quick stats, recent messages, and visits still missing notes
 - **Doctors near you (real):** search licensed US clinicians from the official CMS NPI Registry by specialty, a ZIP code or "City, ST", or the browser's location, sorted by distance, with phone, directions, and registry links. An optional Gemini helper turns a plain description ("my knee hurts after running") into a specialty; it only classifies the request and never supplies doctors
 - **MedCare doctors (demo):** search by name, specialty, or location; each doctor has a profile page with their next openings
@@ -42,6 +42,7 @@ app/
   geo.py             ZIP code coordinates and distances (bundled data)
   npi.py             NPI Registry search and specialty mapping
   gemini.py          optional Gemini helper that suggests a specialty
+  google_auth.py     optional "Sign in with Google" (OpenID Connect)
   scheduling.py      clinic hours and open-slot availability
   deps.py            DB session + current-user dependencies
   seed.py            fictional demo doctors
@@ -64,6 +65,23 @@ uvicorn app.main:app --reload
 ```
 
 Open http://127.0.0.1:8000. With no configuration it uses a local SQLite file (`dev.db`); tables and demo doctors are created on startup.
+
+## Sign in with Google (optional)
+
+The Google button appears once `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project (or reuse the one made for the Gemini key).
+2. **APIs & Services → OAuth consent screen:** choose **External**, enter the app name and your email, and add only the default scopes (`openid`, `email`, `profile`). While the app is in **Testing**, only the test users you list can sign in; click **Publish app** when you're ready for everyone. These basic scopes need no Google review.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID:** choose **Web application**. Under **Authorized redirect URIs**, add exactly `https://YOUR-SERVICE.onrender.com/auth/google/callback` (and `http://127.0.0.1:8000/auth/google/callback` for local testing, with `PUBLIC_URL=http://127.0.0.1:8000`).
+4. In Render's **Environment** settings, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Never commit the secret: this repository is public.
+
+How it stays safe:
+
+- Accounts are matched on Google's permanent account ID, never on email. Since MedCare doesn't verify emails at sign-up, matching on email would let someone who registered your address first take over your account
+- A Google sign-in never attaches itself to an existing password account. Connecting Google happens from the Account page and requires that account's password
+- Authlib verifies the state parameter, PKCE, and the ID token's signature, issuer, audience, expiry, and nonce; only verified Google emails are accepted
+- Google-only accounts confirm with Google again before setting a password or deleting the account, and can't disconnect Google until they have a password
+- Logging out of MedCare doesn't sign you out of Google, so Google users get a reminder on shared computers
 
 ## Database migrations
 

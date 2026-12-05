@@ -13,7 +13,7 @@ from app.config import COOKIE_SECURE, SECRET_KEY
 from app.database import SessionLocal, engine
 from app.deps import LoginRequired
 from app.migrate import run_migrations
-from app.routers import account, appointments, auth, doctors, messages
+from app.routers import account, appointments, auth, doctors, google, messages
 from app.security import verify_csrf
 from app.seed import seed_doctors
 from app.templating import render
@@ -32,7 +32,7 @@ app = FastAPI(title="MedCare", lifespan=lifespan, dependencies=[Depends(verify_c
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
-        "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+        "form-action 'self' https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'"
     ),
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
@@ -64,6 +64,7 @@ app.include_router(doctors.router)
 app.include_router(appointments.router)
 app.include_router(messages.router)
 app.include_router(account.router)
+app.include_router(google.router)
 
 
 @app.exception_handler(LoginRequired)

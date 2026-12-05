@@ -1,6 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Account · MedCare{% endblock %}
 {% macro err(key) %}{% if errors.get(key) %}<div class="flash error" role="alert">{{ errors[key] }}</div>{% endif %}{% endmacro %}
+{% macro google_confirm() %}
+  {% if user.google_sub and not user.password_hash and not confirmed %}
+    <form method="post" action="/account/google/reauth" class="inline">{{ csrf }}
+      <button class="btn small ghost" type="submit">Confirm with Google</button>
+    </form>
+    <p class="muted small-text">You sign in with Google, so confirm it's you with Google first.</p>
+  {% endif %}
+{% endmacro %}
 {% block content %}
 <section class="narrow">
   <p class="eyebrow">Settings</p>
@@ -17,20 +25,54 @@
     <button class="btn" type="submit">Save profile</button>
   </form>
 
-  <h2>Change password</h2>
+  {% if google_enabled or user.google_sub %}
+  <h2>Sign in with Google</h2>
+  <div class="form">
+    {% if user.google_sub %}
+      <p class="connected"><span class="badge">Connected</span> You can sign in with your Google account.</p>
+      {% if user.password_hash %}
+        <form method="post" action="/account/google/unlink" class="stack">{{ csrf }}
+          <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+          <button class="btn small ghost" type="submit">Disconnect Google</button>
+        </form>
+      {% else %}
+        <p class="muted small-text">Google is how you sign in. To disconnect it, set a password below first.</p>
+      {% endif %}
+    {% else %}
+      <p class="muted">Connect your Google account to sign in without a password.</p>
+      <form method="post" action="/account/google/link" class="stack">{{ csrf }}
+        <label>Your MedCare password <input type="password" name="password" required autocomplete="current-password"></label>
+        <button class="btn small" type="submit">Connect Google</button>
+      </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if user.password_hash %}
+    <h2>Change password</h2>
+  {% else %}
+    <h2>Set a password</h2>
+    <p class="muted">Optional: lets you sign in with your email and password too.</p>
+  {% endif %}
   {{ err("password") }}
+  {{ google_confirm() }}
   <form method="post" action="/account/password" class="form">{{ csrf }}
-    <label>Current password <input type="password" name="current_password" required autocomplete="current-password"></label>
+    {% if user.password_hash %}
+      <label>Current password <input type="password" name="current_password" required autocomplete="current-password"></label>
+    {% endif %}
     <label>New password <input type="password" name="new_password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
     <label>Confirm new password <input type="password" name="confirm_password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
-    <button class="btn" type="submit">Change password</button>
+    <button class="btn" type="submit">{{ 'Change password' if user.password_hash else 'Set password' }}</button>
   </form>
 
   <h2>Delete account</h2>
   {{ err("delete") }}
+  {% if not user.password_hash %}{{ google_confirm() }}{% endif %}
   <form method="post" action="/account/delete" class="form danger-zone" data-confirm="Permanently delete your account, appointments, notes, and messages?">{{ csrf }}
     <p>This permanently removes your account along with every appointment, visit note, and message. It can't be undone.</p>
-    <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+    {% if user.password_hash %}
+      <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+    {% endif %}
     <button class="btn danger" type="submit">Delete my account</button>
   </form>
 </section>
