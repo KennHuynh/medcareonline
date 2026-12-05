@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Admin analytics · MedCare{% endblock %}
+
+{% macro tile(t) %}
+  <div class="stat">
+    <span class="stat-label">{{ t.label }}</span>
+    <strong class="stat-value">{{ t.value }}</strong>
+    {% if t.delta %}
+      <span class="stat-delta {{ t.direction }}">
+        {% if t.direction == 'up' %}<span aria-hidden="true">▲</span>{% elif t.direction == 'down' %}<span aria-hidden="true">▼</span>{% endif %}
+        {{ t.delta }}<span class="sr-only"> compared with the previous period</span>
+      </span>
+    {% endif %}
+    {% if t.note %}<span class="stat-note">{{ t.note }}</span>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro svg(title, unit, c, cls) %}
+    <svg class="chart {{ cls }}" viewBox="0 0 {{ c.width }} {{ c.height }}" role="img"
+         aria-label="{{ title }}: {{ c.total }} total over {{ c.bars|length }} days, peak {{ c.peak }}">
+      {% for y, label in c.ticks %}
+        <line class="grid{% if loop.first %} base{% endif %}" x1="{{ c.plot_left }}" x2="{{ c.width - 8 }}" y1="{{ y }}" y2="{{ y }}"/>
+        <text class="tick" x="{{ c.plot_left - 8 }}" y="{{ y }}" text-anchor="end" dominant-baseline="middle">{{ label }}</text>
+      {% endfor %}
+      {% for b in c.bars %}
+        <g class="col" tabindex="0" data-tip="{{ b.label }}: {{ b.value }} {{ unit }}" aria-label="{{ b.label }}: {{ b.value }} {{ unit }}">
+          <rect class="hit" x="{{ b.slot_x }}" y="{{ c.plot_top }}" width="{{ b.slot_w }}" height="{{ c.plot_bottom - c.plot_top }}"/>
+          {% if b.path %}<path class="bar" d="{{ b.path }}"/>{% endif %}
+        </g>
+      {% endfor %}
+      {% for x, label, anchor in c.x_labels %}
+        <text class="tick" x="{{ x }}" y="{{ c.height - 6 }}" text-anchor="{{ anchor }}">{{ label }}</text>
+      {% endfor %}
+    </svg>
+{% endmacro %}
+
+{% macro columns(title, unit, c, narrow) %}
+  <figure class="chart-card">
+    <figcaption>
+      <strong>{{ title }}</strong>
+      <span class="muted small-text">{{ c.total }} total · peak {{ c.peak }} in a day</span>
+    </figcaption>
+    {{ svg(title, unit, c, "chart-wide") }}
+    {{ svg(title, unit, narrow, "chart-narrow") }}
+    <details class="table-view">
+      <summary>Show as table</summary>
+      <table>
+        <thead><tr><th scope="col">Day</th><th scope="col" class="num">{{ unit|capitalize }}</th></tr></thead>
+        <tbody>{% for b in c.bars|reverse %}<tr><td>{{ b.label }}</td><td class="num">{{ b.value }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </details>
+  </figure>
+{% endmacro %}
+
+{% macro ranked(title, rows, empty) %}
+  <figure class="chart-card">
+    <figcaption><strong>{{ title }}</strong></figcaption>
+    {% if rows %}
+      <ol class="ranked">
+        {% for r in rows %}
+          <li tabindex="0" data-tip="{{ r.label }}: {{ r.value }}">
+            <span class="ranked-name">{{ r.label }}</span>
+            {# SVG width attributes, not an inline style: the CSP blocks style attributes. The
+               rect starts 4px left of the clip so only its data-end is rounded. #}
+            <svg class="ranked-track" aria-hidden="true"><rect class="ranked-bar" x="-4" y="0" height="14" rx="4" width="calc({{ '%.1f'|format(r.share * 100) }}% + 4px)"/></svg>
+            <span class="ranked-value">{{ '{:,}'.format(r.value) }}</span>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="empty">{{ empty }}</p>
+    {% endif %}
+  </figure>
+{% endmacro %}
+
+{% block content %}
+<p class="eyebrow">Admin</p>
+<div class="row admin-head">
+  <h1>Analytics</h1>
+  <nav class="range" aria-label="Date range">
+    {% for d in ranges %}
+      <a href="/admin?days={{ d }}"{% if d == report.days %} aria-current="true"{% endif %}>Last {{ d }} days</a>
+    {% endfor %}
+  </nav>
+</div>
+<p class="muted">{{ report.start|day_label }} – {{ report.end|day_label }} (clinic time). Changes compare with the {{ report.days }} days before.</p>
+
+<section class="hero-stat">
+  <span class="stat-label">{{ report.hero_label }}</span>
+  <strong class="hero-value">{{ report.hero_value }}</strong>
+  <span class="stat-note">{{ report.hero_note }}</span>
+</section>
+
+<h2>Users</h2>
+<div class="stats-grid">{% for t in report.tiles %}{{ tile(t) }}{% endfor %}</div>
+
+<div class="charts">
+  {% for title, unit, chart, narrow in report.charts %}{{ columns(title, unit, chart, narrow) }}{% endfor %}
+</div>
+
+<div class="grid two">
+  {{ ranked("Top pages", report.top_pages, "No page views in this period yet.") }}
+  {{ ranked("Sign-in methods", report.sign_in_methods, "No sign-ins in this period yet.") }}
+</div>
+
+<h2>Care activity</h2>
+<div class="stats-grid">{% for t in report.care_tiles %}{{ tile(t) }}{% endfor %}</div>
+
+<p class="muted small-text privacy-note">
+  Counts only. MedCare records which kind of page was opened (not search text or anything typed), never stores IP
+  addresses or browser details, and counts anonymous visitors with a code that changes daily, so nobody can be
+  followed across days. Activity older than about 13 months is deleted automatically.
+</p>
+<div class="chart-tip" role="tooltip" hidden></div>
+{% endblock %}

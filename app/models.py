@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -19,6 +19,7 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255))  # None: Google sign-in only
     # Google's permanent account ID ("sub"). Accounts are matched on this, never on email.
     google_sub: Mapped[str | None] = mapped_column(String(255), unique=True, index=True)
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
@@ -59,3 +60,23 @@ class Message(Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime)  # replies only; None = unread
 
     doctor: Mapped[Doctor] = relationship(lazy="joined")
+
+
+class Event(Base):
+    """Privacy-conscious usage analytics: one row per page view or login.
+
+    No IP addresses, browser strings, query strings, or page contents are stored. `path` is
+    the route template (/doctors/{doctor_id}, never /doctors/3?q=...), and `visitor` is a
+    hash that changes every day, so anonymous visitors can be counted per day but not
+    followed across days. See app/tracking.py.
+    """
+
+    __tablename__ = "events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)  # UTC
+    kind: Mapped[str] = mapped_column(String(20), index=True)  # page_view | login
+    path: Mapped[str | None] = mapped_column(String(120))
+    visitor: Mapped[str | None] = mapped_column(String(32))
+    user_id: Mapped[int | None] = mapped_column(index=True)  # no FK: kept, anonymized, on delete
+    detail: Mapped[str | None] = mapped_column(String(20))  # login method: password | google
