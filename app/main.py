@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
@@ -82,6 +83,16 @@ async def login_required_handler(request: Request, exc: LoginRequired):
 async def http_error_handler(request: Request, exc: StarletteHTTPException):
     message = "We couldn't find that page." if exc.status_code == 404 else str(exc.detail)
     return render(request, "error.html", status_code=exc.status_code, message=message)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    """A malformed link or form (e.g. /doctors/abc) gets a normal page, not raw JSON."""
+    if any(err.get("loc", ("",))[0] == "path" for err in exc.errors()):
+        return render(request, "error.html", status_code=404, message="We couldn't find that page.")
+    return render(request, "error.html", status_code=400,
+                  message="Something in that link or form wasn't quite right. "
+                          "Go back and try again.")
 
 
 @app.get("/health")
